@@ -58,7 +58,7 @@ func runProjectList() error {
 		if _, err := os.Stat(p.Directory); os.IsNotExist(err) {
 			dirNote = "  ⚠ directory not found"
 		}
-		fmt.Printf("  %d. %-20s %-12s %-10s %s%s\n", i+1, p.Slug, p.Company, p.Tag, p.Directory, dirNote)
+		fmt.Printf("  %d. %-20s %-12s %s%s\n", i+1, p.Slug, p.Company, p.Directory, dirNote)
 	}
 	prompt.Divider()
 	fmt.Printf("%d projects · run `devlog init` to add another\n", len(projects))
@@ -84,21 +84,11 @@ func runProjectShow(slug string) error {
 		dirStatus = "⚠ not found"
 	}
 
-	hookStatus := "✗ not installed"
-	if p.HookInstalled {
-		hookPath := filepath.Join(p.Directory, ".git", "hooks", "post-push")
-		if _, err := os.Stat(hookPath); err == nil {
-			hookStatus = "✓ installed"
-		}
-	}
-
 	prompt.Divider()
 	fmt.Printf("%s · %s\n", p.Slug, p.Company)
 	prompt.Divider()
 	fmt.Printf("Role:         %s\n", p.Role)
-	fmt.Printf("Tag:          %s\n", p.Tag)
 	fmt.Printf("Directory:    %s  %s\n", p.Directory, dirStatus)
-	fmt.Printf("Hook:         %s\n", hookStatus)
 	if p.LinearTeam != "" {
 		fmt.Printf("Linear:       ✓ %s\n", p.LinearTeam)
 	}
@@ -121,7 +111,6 @@ func runProjectEdit(slug string) error {
 	p.Name = prompt.ReadLineDefault("Project name", p.Name)
 	p.Company = prompt.ReadLineDefault("Company", p.Company)
 	p.Role = prompt.ReadLineDefault("Role", p.Role)
-	p.Tag = prompt.ReadLineDefault("Tag", p.Tag)
 
 	if err := project.Save(p); err != nil {
 		return err
@@ -132,8 +121,7 @@ func runProjectEdit(slug string) error {
 }
 
 func runProjectRemove(slug string) error {
-	p, err := project.Load(slug)
-	if err != nil {
+	if _, err := project.Load(slug); err != nil {
 		return err
 	}
 
@@ -149,10 +137,6 @@ func runProjectRemove(slug string) error {
 	fmt.Println("⚠ This will:")
 	projDir, _ := project.Dir()
 	fmt.Printf("  · Remove %s\n", filepath.Join(projDir, slug+".toml"))
-	hookPath := filepath.Join(p.Directory, ".git", "hooks", "post-push")
-	if p.HookInstalled {
-		fmt.Printf("  · Remove git hook from %s\n", p.Directory)
-	}
 	if projectsPurge {
 		fmt.Printf("  · DELETE all %d logged entries permanently\n", entryCount)
 	} else {
@@ -173,9 +157,6 @@ func runProjectRemove(slug string) error {
 		}
 	}
 
-	if p.HookInstalled {
-		os.Remove(hookPath)
-	}
 	if projectsPurge {
 		db.DeleteEntriesByProject(database, slug)
 	}

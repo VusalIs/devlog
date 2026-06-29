@@ -59,13 +59,14 @@ func runStats(cmd *cobra.Command, args []string) error {
 		if statsCompany != "" && p.Company != statsCompany {
 			continue
 		}
-		commits, _ := git.LogSince(p.Directory, since)
+		authorEmail := git.AuthorEmail(p.Directory)
+		commits, _ := git.LogSinceByAuthor(p.Directory, since, authorEmail)
 		allCommits = append(allCommits, commits...)
 
 		date := time.Now().Format("2006-01")
 		monthCounts[date] += len(commits)
 
-		files, _ := git.LogNameOnly(p.Directory, since)
+		files, _ := git.LogNameOnly(p.Directory, since, authorEmail)
 		for _, f := range files {
 			ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(f), "."))
 			if ext != "" {

@@ -6,6 +6,29 @@ import (
 	"strings"
 )
 
+func AuthorEmail(dir string) string {
+	out, err := exec.Command("git", "-C", dir, "config", "user.email").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func LogSinceByAuthor(dir, since, authorEmail string) ([]string, error) {
+	args := []string{"-C", dir, "log", "--no-merges", "--format=%s"}
+	if since != "" {
+		args = append(args, "--since="+since)
+	}
+	if authorEmail != "" {
+		args = append(args, "--author="+authorEmail)
+	}
+	out, err := exec.Command("git", args...).Output()
+	if err != nil {
+		return nil, err
+	}
+	return splitLines(string(out)), nil
+}
+
 func IsRepo(dir string) bool {
 	cmd := exec.Command("git", "-C", dir, "rev-parse", "--git-dir")
 	return cmd.Run() == nil
@@ -45,10 +68,13 @@ func ExtractTicketID(branch string) string {
 	return re.FindString(branch)
 }
 
-func LogNameOnly(dir, since string) ([]string, error) {
+func LogNameOnly(dir, since, authorEmail string) ([]string, error) {
 	args := []string{"-C", dir, "log", "--name-only", "--format=", "--no-merges"}
 	if since != "" {
 		args = append(args, "--since="+since)
+	}
+	if authorEmail != "" {
+		args = append(args, "--author="+authorEmail)
 	}
 	out, err := exec.Command("git", args...).Output()
 	if err != nil {

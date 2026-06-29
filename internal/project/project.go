@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/BurntSushi/toml"
 )
@@ -16,11 +15,9 @@ type Project struct {
 	Slug          string `toml:"slug"`
 	Company       string `toml:"company"`
 	Role          string `toml:"role"`
-	Tag           string `toml:"tag"`
 	Directory     string `toml:"directory"`
-	LinearTeam    string `toml:"linear_team"`
-	HookInstalled bool   `toml:"hook_installed"`
-	CreatedAt     string `toml:"created_at"`
+	LinearTeam string `toml:"linear_team"`
+	CreatedAt  string `toml:"created_at"`
 }
 
 func Dir() (string, error) {
@@ -104,35 +101,6 @@ func Delete(slug string) error {
 		return err
 	}
 	return os.Remove(path)
-}
-
-func LastPushPath(slug string) (string, error) {
-	dir, err := Dir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, slug+"_last_push"), nil
-}
-
-func ReadLastPush(slug string) (string, error) {
-	path, err := LastPushPath(slug)
-	if err != nil {
-		return "", err
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(string(data)), nil
-}
-
-func WriteLastPush(slug string) error {
-	path, err := LastPushPath(slug)
-	if err != nil {
-		return err
-	}
-	ts := time.Now().Format(time.RFC3339)
-	return os.WriteFile(path, []byte(ts), 0644)
 }
 
 func Slugify(s string) string {

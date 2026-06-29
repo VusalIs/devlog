@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/BurntSushi/toml"
 )
@@ -12,6 +13,20 @@ type Config struct {
 	Version      string `toml:"version"`
 	AnthropicKey string `toml:"anthropic_key"`
 	LinearKey    string `toml:"linear_key"`
+	DigestMode   string `toml:"digest_mode"` // "manual" or "auto"
+	DigestDay    string `toml:"digest_day"`  // "friday" etc.
+	LastDigest   string `toml:"last_digest"` // YYYY-MM-DD
+}
+
+func (c Config) IsDigestDue() bool {
+	if c.LastDigest == "" {
+		return true
+	}
+	last, err := time.Parse("2006-01-02", c.LastDigest)
+	if err != nil {
+		return true
+	}
+	return time.Since(last) >= 7*24*time.Hour
 }
 
 func Dir() (string, error) {
